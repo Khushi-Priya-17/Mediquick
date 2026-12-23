@@ -14,8 +14,7 @@
 - **Medical Records (`records`):** Store and organize medical history, prescriptions, and reports.
 
 ## 📸 Screenshots
-
-![dashboard.png](https://github.com)
+Dashboard Preview <img width="1910" height="1091" alt="Dashboard png" src="https://github.com/user-attachments/assets/9e649e0b-c2be-44d5-b815-34a41487d945" />
 
 
 ---
