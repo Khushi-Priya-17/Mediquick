@@ -15,8 +15,7 @@
 
 ## 📸 Screenshots
 
-![Dashboard Preview] <img width="1910" height="1091" alt="Screenshot 2026-12-23 073146" src="https://github.com/user-attachments/assets/1bec8dda-c5fe-4506-8e31-32cb8bea1c1d" />
-
+![dashboard.png](https://github.com)
 
 
 ---
