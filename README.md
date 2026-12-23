@@ -13,7 +13,12 @@
 - **Medication Tracker (`medicines`):** Keep track of prescribed medicines, dosages, and schedules.
 - **Medical Records (`records`):** Store and organize medical history, prescriptions, and reports.
 
+## 📸 Screenshots
+
+![Dashboard Preview](screenshots/dashboard.png)
+
 ---
+
 
 ## 🛠️ Tech Stack
 
