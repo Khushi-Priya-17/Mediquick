@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}MediQuick - One Family. One Health Space.{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'login' %}" class="btn btn-mq-outline btn-sm">Login</a>
+  <a href="{% url 'register' %}" class="btn btn-mq-primary btn-sm">Get Started Free</a>
+{% endblock %}
+
+{% block content %}
+<div class="landing-hero text-center py-5">
+  <div class="container py-4">
+    <div class="feature-pill mb-3">
+      <i class="bi bi-shield-check"></i> Private, User-Isolated Family Healthcare Space
+    </div>
+    <h1 class="display-4 fw-extrabold mb-3 text-dark">
+      One Family. <span style="color: var(--mq-primary);">One Health Space.</span>
+    </h1>
+    <p class="lead text-muted mx-auto mb-4" style="max-width: 680px;">
+      MediQuick replaces scattered prescriptions, missed refill dates, and emergency panic with a unified, 360-degree healthcare dashboard for every member of your family.
+    </p>
+
+    <div class="d-flex justify-content-center gap-3 mb-5 flex-wrap">
+      <a href="{% url 'register' %}" class="btn btn-mq-primary btn-lg px-4 py-2 shadow">
+        <i class="bi bi-person-plus-fill me-2"></i>Create Free Family Account
+      </a>
+      <a href="{% url 'login' %}" class="btn btn-mq-outline btn-lg px-4 py-2">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+      </a>
+    </div>
+
+    <!-- Feature Showcase Grid -->
+    <div class="row g-4 mt-4 text-start">
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feature-icon-wrapper">
+            <i class="bi bi-people-fill"></i>
+          </div>
+          <h4 class="h5 fw-bold mb-2">Family Profiles 360°</h4>
+          <p class="text-muted small">
+            Individual medical histories, calculated ages, blood groups, known allergies, and specific emergency contacts for parents, children, and spouses.
+          </p>
+          <div class="d-flex align-items-center text-teal fw-bold small">
+            <span>Isolated per household</span>
+            <i class="bi bi-arrow-right ms-2"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feature-icon-wrapper" style="background-color: var(--mq-secondary-light); color: var(--mq-secondary);">
+            <i class="bi bi-capsule"></i>
+          </div>
+          <h4 class="h5 fw-bold mb-2">Smart Medication Stock Watch</h4>
+          <p class="text-muted small">
+            Know exactly how many days of medication remain before critical prescriptions run out. Never run out of maintenance drugs again.
+          </p>
+          <div class="d-flex align-items-center fw-bold small" style="color: var(--mq-secondary);">
+            <span>Predictive refill alerts</span>
+            <i class="bi bi-arrow-right ms-2"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="feature-card">
+          <div class="feature-icon-wrapper" style="background-color: #FEF3C7; color: #D97706;">
+            <i class="bi bi-calendar-check"></i>
+          </div>
+          <h4 class="h5 fw-bold mb-2">Appointments & Records</h4>
+          <p class="text-muted small">
+            Keep lab reports, vaccination records, and doctor consult notes safe in one tap with upcoming visit alerts and reminders.
+          </p>
+          <div class="d-flex align-items-center text-warning fw-bold small">
+            <span>Instant access anywhere</span>
+            <i class="bi bi-arrow-right ms-2"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

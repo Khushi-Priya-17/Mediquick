@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - MediQuick{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}{% if is_edit %}Update member profile, allergies, and health notes{% else %}Register a loved one into your family healthcare space{% endif %}{% endblock %}
+
+{% block header_actions %}
+  <a href="{% if is_edit %}{% url 'family:detail' member.pk %}{% else %}{% url 'family:list' %}{% endif %}" class="btn btn-mq-outline btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9 col-xl-8">
+    <div class="mq-card border-0 shadow">
+      <div class="mq-card-header bg-white py-3">
+        <h5 class="fw-bold mb-0 text-dark">
+          <i class="bi bi-person-lines-fill text-teal me-2"></i>{{ title }}
+        </h5>
+      </div>
+
+      <div class="mq-card-body p-4">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small mb-4">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+
+          <!-- Section 1: Demographics -->
+          <div class="mb-4">
+            <h6 class="fw-bold text-uppercase text-muted small letter-spacing-1 mb-3">
+              <i class="bi bi-info-circle me-1"></i>Personal Information
+            </h6>
+            
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label for="{{ form.full_name.id_for_label }}" class="form-label fw-bold small text-muted">
+                  Full Name *
+                </label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}
+                  <div class="invalid-feedback d-block">{{ form.full_name.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-5">
+                <label for="{{ form.relationship.id_for_label }}" class="form-label fw-bold small text-muted">
+                  Relationship *
+                </label>
+                {{ form.relationship }}
+                {% if form.relationship.errors %}
+                  <div class="invalid-feedback d-block">{{ form.relationship.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-4">
+                <label for="{{ form.date_of_birth.id_for_label }}" class="form-label fw-bold small text-muted">
+                  Date of Birth *
+                </label>
+                {{ form.date_of_birth }}
+                {% if form.date_of_birth.errors %}
+                  <div class="invalid-feedback d-block">{{ form.date_of_birth.errors.0 }}</div>
+                {% else %}
+                  <small class="form-text text-muted" style="font-size: 0.72rem;">Cannot be in future</small>
+                {% endif %}
+              </div>
+
+              <div class="col-md-4">
+                <label for="{{ form.gender.id_for_label }}" class="form-label fw-bold small text-muted">
+                  Gender
+                </label>
+                {{ form.gender }}
+                {% if form.gender.errors %}
+                  <div class="invalid-feedback d-block">{{ form.gender.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-4">
+                <label for="{{ form.blood_group.id_for_label }}" class="form-label fw-bold small text-muted">
+                  Blood Group
+                </label>
+                {{ form.blood_group }}
+                {% if form.blood_group.errors %}
+                  <div class="invalid-feedback d-block">{{ form.blood_group.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2: Avatar Photo -->
+          <div class="mb-4 pt-3 border-top">
+            <h6 class="fw-bold text-uppercase text-muted small letter-spacing-1 mb-3">
+              <i class="bi bi-camera me-1"></i>Profile Photo
+            </h6>
+            <div class="row align-items-center g-3">
+              <div class="col-auto">
+                {% if is_edit and member.profile_image %}
+                  <img src="{{ member.profile_image.url }}" alt="{{ member.full_name }}" class="avatar-circle avatar-circle-lg" id="avatarPreview">
+                {% else %}
+                  <div class="avatar-circle avatar-circle-lg" id="avatarPreview">
+                    <i class="bi bi-person"></i>
+                  </div>
+                {% endif %}
+              </div>
+              <div class="col">
+                <label for="{{ form.profile_image.id_for_label }}" class="form-label fw-bold small text-muted">
+                  Upload Avatar Image
+                </label>
+                {{ form.profile_image }}
+                <div class="form-text">JPG, PNG, or WEBP. Automatically optimized.</div>
+                {% if form.profile_image.errors %}
+                  <div class="invalid-feedback d-block">{{ form.profile_image.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Clinical & Critical Health Details -->
+          <div class="mb-4 pt-3 border-top">
+            <h6 class="fw-bold text-uppercase text-danger small letter-spacing-1 mb-3">
+              <i class="bi bi-heart-pulse-fill me-1"></i>Critical Health & Medical History
+            </h6>
+
+            <div class="mb-3">
+              <label for="{{ form.allergies.id_for_label }}" class="form-label fw-bold small text-muted">
+                Known Allergies (Food, Drug, Environmental)
+              </label>
+              {{ form.allergies }}
+              <div class="form-text">Prominently highlighted during emergencies and doctor consultations.</div>
+              {% if form.allergies.errors %}
+                <div class="invalid-feedback d-block">{{ form.allergies.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <label for="{{ form.medical_notes.id_for_label }}" class="form-label fw-bold small text-muted">
+                Chronic Medical Conditions & Clinical Remarks
+              </label>
+              {{ form.medical_notes }}
+              <div class="form-text">e.g. Asthma, Hypertension, prior surgeries, implant dates, dietary constraints.</div>
+              {% if form.medical_notes.errors %}
+                <div class="invalid-feedback d-block">{{ form.medical_notes.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Submission Controls -->
+          <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top">
+            <a href="{% if is_edit %}{% url 'family:detail' member.pk %}{% else %}{% url 'family:list' %}{% endif %}" class="btn btn-mq-outline">
+              Cancel
+            </a>
+            <button type="submit" class="btn btn-mq-primary px-4 fw-bold shadow-sm">
+              <i class="bi bi-check-circle-fill me-2"></i>
+              {% if is_edit %}Save Changes{% else %}Add Family Member{% endif %}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Simple instant image preview
+  const fileInput = document.getElementById('id_profile_image');
+  const avatarPreview = document.getElementById('avatarPreview');
+  if (fileInput && avatarPreview) {
+    fileInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          if (avatarPreview.tagName === 'IMG') {
+            avatarPreview.src = evt.target.result;
+          } else {
+            const img = document.createElement('img');
+            img.src = evt.target.result;
+            img.className = 'avatar-circle avatar-circle-lg';
+            img.id = 'avatarPreview';
+            avatarPreview.parentNode.replaceChild(img, avatarPreview);
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,728 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ member.full_name }} ({{ member.relationship }}) - MediQuick{% endblock %}
+{% block page_title %}{{ member.full_name }}{% endblock %}
+{% block page_subtitle %}360° Family Health Profile{% endblock %}
+
+{% block header_actions %}
+  <div class="d-flex gap-2">
+    <a href="{% url 'family:edit' member.pk %}" class="btn btn-mq-primary btn-sm">
+      <i class="bi bi-pencil-square me-1"></i>Edit Profile
+    </a>
+    <a href="{% url 'family:delete' member.pk %}" class="btn btn-outline-danger btn-sm" title="Delete Profile">
+      <i class="bi bi-trash"></i>
+    </a>
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- Top Member Hero Header -->
+<div class="mq-card mb-4 border-0 shadow">
+  <div class="mq-card-body p-4">
+    <div class="row align-items-center g-4">
+      <div class="col-auto">
+        {% if member.profile_image %}
+          <img src="{{ member.profile_image.url }}" alt="{{ member.full_name }}" class="avatar-circle avatar-circle-lg shadow-sm" style="width: 90px; height: 90px; object-fit: cover;">
+        {% else %}
+          <div class="avatar-circle avatar-circle-lg shadow-sm" style="width: 90px; height: 90px; font-size: 2rem;">
+            {{ member.initials }}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="col-md">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+          <h3 class="fw-bold mb-0 text-dark">{{ member.full_name }}</h3>
+          <span class="badge bg-teal text-white px-3 py-1 rounded-pill" style="background-color: var(--mq-primary);">
+            {{ member.relationship }}
+          </span>
+          {% if member.gender and member.gender != 'Prefer not to say' %}
+            <span class="badge bg-light text-muted border">{{ member.gender }}</span>
+          {% endif %}
+        </div>
+
+        <div class="d-flex align-items-center gap-3 text-muted small mt-2 flex-wrap">
+          <div>
+            <i class="bi bi-calendar-event me-1 text-teal"></i>
+            <strong>Born:</strong> {{ member.date_of_birth|date:"M d, Y" }}
+            {% if member.age is not None %}
+              <span class="badge bg-secondary-subtle text-secondary ms-1">{{ member.age }} years old</span>
+            {% endif %}
+          </div>
+          <div>
+            <i class="bi bi-droplet-fill me-1 text-danger"></i>
+            <strong>Blood Group:</strong>
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold">
+              {{ member.blood_group|default:"Unknown" }}
+            </span>
+          </div>
+          <div>
+            <i class="bi bi-clock-history me-1"></i>
+            Added {{ member.created_at|date:"M Y" }}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-auto d-flex flex-md-column gap-2 text-md-end">
+        <a href="{% url 'family:contact_create' %}?member={{ member.pk }}" class="btn btn-sm btn-outline-danger">
+          <i class="bi bi-telephone-plus me-1"></i>Add Contact
+        </a>
+        <a href="{% url 'family:list' %}" class="btn btn-sm btn-mq-outline">
+          <i class="bi bi-arrow-left me-1"></i>Family Directory
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Critical Medical Directives & Allergies Alert -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="mq-card h-100 border-start border-4 {% if member.allergies %}border-danger{% else %}border-success{% endif %}">
+      <div class="mq-card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 {% if member.allergies %}text-danger{% else %}text-success{% endif %}">
+          <i class="bi bi-exclamation-octagon-fill me-2"></i>Allergies & Critical Warnings
+          <span class="badge {% if member.allergies %}bg-danger-subtle text-danger border border-danger-subtle{% else %}bg-success-subtle text-success border border-success-subtle{% endif %} ms-2">
+            {{ allergy_list|length }} Recorded
+          </span>
+        </h6>
+        <div class="d-flex gap-1">
+          <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#addAllergenModal" title="Add Allergen">
+            <i class="bi bi-plus-lg me-1"></i>Add
+          </button>
+          <button type="button" class="btn btn-sm btn-light border text-muted" data-bs-toggle="modal" data-bs-target="#editAllergiesModal" title="Edit Allergies">
+            <i class="bi bi-pencil"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mq-card-body">
+        {% if categorized_allergies %}
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            {% for item in categorized_allergies %}
+              <div class="badge bg-{{ item.badge_class }}-subtle text-{{ item.badge_class }} border border-{{ item.badge_class }}-subtle p-2 px-3 rounded-pill d-inline-flex align-items-center gap-2" style="font-size: 0.85rem;">
+                <i class="bi {{ item.icon }}"></i>
+                <span class="fw-bold">{{ item.name }}</span>
+                <span class="opacity-75 small border-start ps-2" style="font-size: 0.72rem;">{{ item.type }}</span>
+                <form method="post" action="{% url 'family:update_allergies' member.pk %}" class="d-inline m-0 p-0" onsubmit="return confirm('Remove allergy alert for {{ item.name }}?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove">
+                  <input type="hidden" name="allergen" value="{{ item.name }}">
+                  <button type="submit" class="btn-close btn-close-sm p-0 m-0 align-middle" style="font-size: 0.6rem;" title="Remove Allergen"></button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+          <small class="text-muted d-block">
+            <i class="bi bi-info-circle me-1"></i>Always verify medication active ingredients against these recorded allergies before administering.
+          </small>
+        {% else %}
+          <div class="p-3 bg-success-subtle border border-success-subtle rounded-3 text-success small mb-3">
+            <i class="bi bi-check-circle-fill me-1"></i>No known allergies recorded for {{ member.full_name }}.
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#addAllergenModal">
+            <i class="bi bi-plus-circle me-1"></i>Record Known Allergy / Drug Sensitivity
+          </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="mq-card h-100 border-start border-4 border-info">
+      <div class="mq-card-header bg-white py-3">
+        <h6 class="fw-bold mb-0 text-primary">
+          <i class="bi bi-clipboard2-pulse-fill me-2"></i>Medical History & Chronic Conditions
+        </h6>
+      </div>
+      <div class="mq-card-body">
+        {% if member.medical_notes %}
+          <p class="mb-0 text-dark" style="white-space: pre-line;">{{ member.medical_notes }}</p>
+        {% else %}
+          <p class="text-muted small mb-0 fst-italic">
+            No chronic medical conditions or notes specified. You can record dietary guidelines or surgical history by editing this profile.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Medication & Ingredient Allergy Checker -->
+<div class="mq-card mb-4 border-0 shadow-sm">
+  <div class="mq-card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h6 class="fw-bold mb-0 text-dark">
+        <i class="bi bi-shield-check text-teal me-2" style="color: var(--mq-primary);"></i>Medication & Allergy Ingredient Safety Checker
+      </h6>
+      <small class="text-muted">Instant screening tool: verify if a medicine or ingredient conflicts with {{ member.full_name }}'s allergy record.</small>
+    </div>
+    <span class="badge bg-light text-muted border">
+      <i class="bi bi-lightning-charge text-warning me-1"></i>Real-time Screening
+    </span>
+  </div>
+  <div class="mq-card-body p-4">
+    <div class="row g-3 align-items-center">
+      <div class="col-md-7">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-teal">
+            <i class="bi bi-search"></i>
+          </span>
+          <input type="text" id="ingredientInput" class="form-control border-start-0" placeholder="Type medicine or active ingredient (e.g. Amoxicillin, Paracetamol, Ibuprofen, Peanuts)..." autocomplete="off">
+          <button class="btn btn-mq-primary px-3" type="button" id="checkIngredientBtn">
+            <i class="bi bi-shield-check me-1"></i>Check Safety
+          </button>
+        </div>
+      </div>
+      <div class="col-md-5">
+        <div class="d-flex align-items-center gap-1 flex-wrap">
+          <span class="text-muted small me-1">Quick check:</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill quick-check-pill" data-name="Amoxicillin">Amoxicillin</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill quick-check-pill" data-name="Paracetamol">Paracetamol</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill quick-check-pill" data-name="Ibuprofen">Ibuprofen</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill quick-check-pill" data-name="Peanut oil">Peanut oil</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill quick-check-pill" data-name="Augmentin">Augmentin</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Screening Result Box -->
+    <div id="ingredientResultBox" class="mt-3 d-none">
+      <!-- Injected via JavaScript -->
+    </div>
+  </div>
+</div>
+
+<!-- Linked Sections Grid -->
+<div class="row g-4">
+  <!-- Emergency Contacts for this Member -->
+  <div class="col-lg-6">
+    <div class="mq-card h-100">
+      <div class="mq-card-header d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-telephone-fill text-danger me-2"></i>Emergency Contacts
+          </h6>
+          <small class="text-muted" style="font-size: 0.75rem;">Personal physicians & household emergency dispatch</small>
+        </div>
+        <a href="{% url 'family:contact_create' %}?member={{ member.pk }}" class="btn btn-sm btn-outline-danger" title="Add Emergency Contact">
+          <i class="bi bi-plus-lg me-1"></i>Add Contact
+        </a>
+      </div>
+      <div class="mq-card-body p-0">
+        {% if contacts %}
+          <ul class="list-group list-group-flush">
+            {% for contact in contacts %}
+              <li class="list-group-item p-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <div class="fw-bold text-dark mb-1">
+                    {{ contact.contact_name }}
+                    <span class="badge bg-light text-dark border ms-1">{{ contact.relationship }}</span>
+                    {% if contact.is_primary %}
+                      <span class="badge bg-danger ms-1"><i class="bi bi-star-fill me-1"></i>Primary</span>
+                    {% endif %}
+                    {% if not contact.family_member %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1">
+                        <i class="bi bi-house-door-fill me-1"></i>Household Emergency
+                      </span>
+                    {% endif %}
+                  </div>
+                  {% if contact.hospital_or_clinic %}
+                    <div class="text-muted small"><i class="bi bi-hospital me-1"></i>{{ contact.hospital_or_clinic }}</div>
+                  {% endif %}
+                  <div class="small fw-semibold text-danger mt-1">
+                    <i class="bi bi-telephone me-1"></i>{{ contact.phone_primary }}
+                    {% if contact.phone_secondary %}
+                      <span class="text-muted fw-normal ms-2">• Alt: {{ contact.phone_secondary }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <a href="tel:{{ contact.phone_primary }}" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" title="Call Contact">
+                    <i class="bi bi-telephone-outbound me-1"></i>Call
+                  </a>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 copy-btn" data-phone="{{ contact.phone_primary }}" title="Copy Phone Number">
+                    <i class="bi bi-clipboard"></i>
+                  </button>
+                  <div class="dropdown">
+                    <button class="btn btn-sm btn-light text-muted" type="button" data-bs-toggle="dropdown">
+                      <i class="bi bi-three-dots-vertical"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                      <li><a class="dropdown-item" href="{% url 'family:contact_edit' contact.pk %}?member={{ member.pk }}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                      <li><a class="dropdown-item text-danger" href="{% url 'family:contact_delete' contact.pk %}?member={{ member.pk }}"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                    </ul>
+                  </div>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-telephone-x fs-3 d-block mb-2 text-muted"></i>
+            <p class="small mb-2">No emergency contacts saved for this member or household.</p>
+            <a href="{% url 'family:contact_create' %}?member={{ member.pk }}" class="btn btn-sm btn-outline-danger">
+              <i class="bi bi-plus-lg me-1"></i>Add Emergency Contact
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Medicines / Prescriptions with Allergy Cross-Checking -->
+  <div class="col-lg-6">
+    <div class="mq-card h-100">
+      <div class="mq-card-header d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-capsule-pill text-teal me-2" style="color: var(--mq-primary);"></i>Prescribed Medicines
+        </h6>
+        <span class="badge bg-light text-dark border">{{ active_medicines.count }} Active</span>
+      </div>
+      <div class="mq-card-body p-0">
+        {% if medicines %}
+          <ul class="list-group list-group-flush">
+            {% for med in medicines %}
+              <li class="list-group-item p-3">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <h6 class="fw-bold mb-1 text-dark">{{ med.name }}</h6>
+                    <div class="small text-muted mb-1">
+                      <span class="badge bg-light text-dark border me-1">{{ med.form }}</span>
+                      <span>Dosage: <strong>{{ med.dosage }}</strong></span>
+                    </div>
+                    <div class="small text-secondary fst-italic">
+                      "{{ med.instructions }}"
+                    </div>
+                  </div>
+                  <div class="text-end">
+                    {% with badge=med.stock_status_badge %}
+                      <span class="badge bg-{{ badge.class }}-subtle text-{{ badge.class }} border border-{{ badge.class }}-subtle">
+                        <i class="bi {{ badge.icon }} me-1"></i>{{ badge.text }}
+                      </span>
+                    {% endwith %}
+                    <div class="small text-muted mt-1">
+                      {{ med.current_stock }} units left
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Automated Allergy Cross-Check for this Prescribed Medicine -->
+                {% if med.allergy_check.conflict %}
+                  <div class="p-2 mt-2 rounded-2 bg-danger-subtle border border-danger-subtle text-danger small fw-semibold">
+                    <i class="bi bi-exclamation-octagon-fill me-1"></i>Allergy Conflict Alert: {{ med.allergy_check.reason }}
+                  </div>
+                {% elif allergy_list %}
+                  <div class="mt-2 small text-success">
+                    <i class="bi bi-shield-check me-1"></i><span class="badge bg-success-subtle text-success border border-success-subtle">Allergy Screened: Safe</span>
+                  </div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-capsule fs-3 d-block mb-2 text-muted"></i>
+            <p class="small mb-0">No medication currently prescribed for {{ member.full_name }}.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Appointments -->
+  <div class="col-lg-6">
+    <div class="mq-card h-100">
+      <div class="mq-card-header d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-calendar-event-fill text-primary me-2"></i>Doctor Visits & Consultations
+        </h6>
+      </div>
+      <div class="mq-card-body p-0">
+        {% if upcoming_appointments or past_appointments %}
+          <ul class="list-group list-group-flush">
+            {% for appt in upcoming_appointments %}
+              <li class="list-group-item p-3 border-start border-4 border-primary">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <span class="badge bg-primary text-white mb-1">Upcoming</span>
+                    <h6 class="fw-bold mb-0 text-dark">{{ appt.doctor_name }}</h6>
+                    <div class="small text-muted">{{ appt.clinic_or_hospital }} ({{ appt.specialty }})</div>
+                    <div class="small text-dark mt-1"><strong>Purpose:</strong> {{ appt.visit_purpose }}</div>
+                  </div>
+                  <div class="text-end">
+                    <div class="fw-bold text-primary small">{{ appt.appointment_date|date:"M d, Y" }}</div>
+                    <div class="text-muted small">{{ appt.appointment_time|time:"h:i A" }}</div>
+                  </div>
+                </div>
+              </li>
+            {% endfor %}
+
+            {% for appt in past_appointments %}
+              <li class="list-group-item p-3 opacity-75">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <span class="badge bg-secondary mb-1">{{ appt.status }}</span>
+                    <h6 class="fw-bold mb-0 text-dark">{{ appt.doctor_name }}</h6>
+                    <div class="small text-muted">{{ appt.clinic_or_hospital }}</div>
+                  </div>
+                  <div class="text-end text-muted small">
+                    {{ appt.appointment_date|date:"M d, Y" }}
+                  </div>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-calendar2-x fs-3 d-block mb-2 text-muted"></i>
+            <p class="small mb-0">No past or scheduled doctor consultations recorded.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Health Records & Documents -->
+  <div class="col-lg-6">
+    <div class="mq-card h-100">
+      <div class="mq-card-header d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0">
+          <i class="bi bi-file-earmark-medical-fill text-warning me-2"></i>Medical Records & Reports
+        </h6>
+        <span class="badge bg-light text-dark border">{{ records.count }}</span>
+      </div>
+      <div class="mq-card-body p-0">
+        {% if records %}
+          <ul class="list-group list-group-flush">
+            {% for rec in records %}
+              <li class="list-group-item p-3 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="p-2 rounded bg-light text-primary">
+                    {% if rec.is_pdf %}
+                      <i class="bi bi-filetype-pdf fs-4 text-danger"></i>
+                    {% elif rec.is_image %}
+                      <i class="bi bi-file-image fs-4 text-primary"></i>
+                    {% else %}
+                      <i class="bi bi-file-text fs-4 text-secondary"></i>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <h6 class="fw-bold mb-0 text-dark">{{ rec.title }}</h6>
+                    <div class="small text-muted">
+                      <span class="badge bg-light text-dark border me-1">{{ rec.category }}</span>
+                      <span>{{ rec.document_date|date:"M d, Y" }}</span>
+                      {% if rec.doctor_or_lab %}• {{ rec.doctor_or_lab }}{% endif %}
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  {% if rec.file %}
+                    <a href="{{ rec.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="View Document">
+                      <i class="bi bi-download"></i>
+                    </a>
+                  {% endif %}
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-folder2 fs-3 d-block mb-2 text-muted"></i>
+            <p class="small mb-0">No health records uploaded yet for this member.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Allergen Modal -->
+<div class="modal fade" id="addAllergenModal" tabindex="-1" aria-labelledby="addAllergenModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-danger text-white">
+        <h6 class="modal-title fw-bold" id="addAllergenModalLabel">
+          <i class="bi bi-shield-plus me-2"></i>Record Known Allergy for {{ member.full_name }}
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'family:update_allergies' member.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add">
+        <div class="modal-body p-4">
+          <label class="form-label fw-bold small text-muted">Allergen / Drug / Food / Chemical *</label>
+          <input type="text" name="new_allergen" id="newAllergenInput" class="form-control mb-3" placeholder="e.g. Penicillin, Peanuts, Sulfa drugs, Latex..." required>
+          
+          <div class="small text-muted mb-2">Common clinical triggers:</div>
+          <div class="d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Penicillin">Penicillin</button>
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Amoxicillin">Amoxicillin</button>
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Peanuts">Peanuts</button>
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Sulfa drugs">Sulfa drugs</button>
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Aspirin">Aspirin</button>
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Latex">Latex</button>
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Shellfish">Shellfish</button>
+            <button type="button" class="btn btn-sm btn-light border py-1 px-2 suggest-allergen-btn" data-val="Dust Mites">Dust Mites</button>
+          </div>
+        </div>
+        <div class="modal-footer bg-light py-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm px-3 fw-bold">
+            <i class="bi bi-plus-circle me-1"></i>Add Allergy Alert
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit All Allergies Modal -->
+<div class="modal fade" id="editAllergiesModal" tabindex="-1" aria-labelledby="editAllergiesModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h6 class="modal-title fw-bold text-dark" id="editAllergiesModalLabel">
+          <i class="bi bi-pencil-square me-2 text-teal"></i>Manage All Allergies & Warnings
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{% url 'family:update_allergies' member.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_all">
+        <div class="modal-body p-4">
+          <label class="form-label fw-bold small text-muted">Allergy Directives (Comma separated)</label>
+          <textarea name="allergies" rows="4" class="form-control" placeholder="e.g. Penicillin, Peanuts, Sulfa drugs, Latex (Leave blank if none)">{{ member.allergies }}</textarea>
+          <div class="form-text small mt-2">
+            Separate individual allergens with commas. These are actively checked when screening medications.
+          </div>
+        </div>
+        <div class="modal-footer bg-light py-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-mq-primary btn-sm px-3 fw-bold">
+            <i class="bi bi-check-circle me-1"></i>Save All Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification for phone copy -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
+  <div id="copyToast" class="toast align-items-center text-bg-dark border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body d-flex align-items-center gap-2">
+        <i class="bi bi-check-circle-fill text-success fs-5"></i>
+        <span>Emergency phone number copied to clipboard!</span>
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 1. Copy phone number to clipboard
+  const copyBtns = document.querySelectorAll('.copy-btn');
+  const toastEl = document.getElementById('copyToast');
+  const copyToast = toastEl ? new bootstrap.Toast(toastEl, { delay: 2500 }) : null;
+
+  copyBtns.forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const phone = this.getAttribute('data-phone');
+      if (phone) {
+        navigator.clipboard.writeText(phone).then(() => {
+          const originalHtml = this.innerHTML;
+          this.innerHTML = '<i class="bi bi-check-lg text-success"></i>';
+          if (copyToast) copyToast.show();
+          setTimeout(() => {
+            this.innerHTML = originalHtml;
+          }, 2000);
+        }).catch(err => {
+          prompt('Emergency Phone Number:', phone);
+        });
+      }
+    });
+  });
+
+  // 2. Suggestion buttons in Add Allergen Modal
+  const suggestBtns = document.querySelectorAll('.suggest-allergen-btn');
+  const newAllergenInput = document.getElementById('newAllergenInput');
+  suggestBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      if (newAllergenInput) {
+        newAllergenInput.value = this.getAttribute('data-val');
+        newAllergenInput.focus();
+      }
+    });
+  });
+
+  // 3. Interactive Medication & Active Ingredient Allergy Screening
+  const memberAllergies = {{ allergy_list|default:"[]"|safe }};
+  const ingredientInput = document.getElementById('ingredientInput');
+  const checkBtn = document.getElementById('checkIngredientBtn');
+  const resultBox = document.getElementById('ingredientResultBox');
+  const quickPills = document.querySelectorAll('.quick-check-pill');
+
+  // Cross-reactivity knowledge base
+  const crossReactivityMap = {
+    'penicillin': {
+      label: 'Penicillin (Beta-Lactam) Family',
+      related: ['penicillin', 'amoxicillin', 'ampicillin', 'augmentin', 'piperacillin', 'methicillin', 'amoxil', 'clavamox', 'ticarcillin', 'oxacillin']
+    },
+    'sulfa': {
+      label: 'Sulfa / Sulfonamides',
+      related: ['sulfa', 'sulfonamide', 'sulfamethoxazole', 'bactrim', 'septra', 'sulfasalazine']
+    },
+    'nsaid': {
+      label: 'NSAIDs (Nonsteroidal Anti-inflammatory)',
+      related: ['nsaid', 'aspirin', 'ibuprofen', 'naproxen', 'diclofenac', 'ketorolac', 'advil', 'motrin', 'aleve', 'celecoxib']
+    },
+    'cephalosporin': {
+      label: 'Cephalosporins',
+      related: ['cephalosporin', 'cefalexin', 'keflex', 'cefuroxime', 'ceftriaxone', 'cefdinir', 'cefaclor']
+    },
+    'peanut': {
+      label: 'Peanuts & Legumes',
+      related: ['peanut', 'peanuts', 'arachis', 'arachis oil', 'groundnut']
+    },
+    'dairy': {
+      label: 'Dairy & Lactose',
+      related: ['milk', 'dairy', 'lactose', 'casein', 'whey']
+    },
+    'egg': {
+      label: 'Eggs',
+      related: ['egg', 'eggs', 'albumin']
+    },
+    'latex': {
+      label: 'Latex & Rubber',
+      related: ['latex', 'rubber']
+    }
+  };
+
+  function evaluateIngredient(query) {
+    if (!query || !query.trim()) {
+      resultBox.classList.add('d-none');
+      resultBox.innerHTML = '';
+      return;
+    }
+
+    const qClean = query.trim().toLowerCase();
+    let directConflict = null;
+    let crossConflict = null;
+
+    for (let allergen of memberAllergies) {
+      const aClean = allergen.trim().toLowerCase();
+      if (!aClean) continue;
+
+      // Exact or substring match
+      if (aClean.includes(qClean) || qClean.includes(aClean)) {
+        directConflict = allergen;
+        break;
+      }
+
+      // Cross-reactivity match
+      for (let key in crossReactivityMap) {
+        const fam = crossReactivityMap[key];
+        const allergyInFam = fam.related.some(r => aClean.includes(r) || r.includes(aClean));
+        const substanceInFam = fam.related.some(r => qClean.includes(r) || r.includes(qClean));
+        if (allergyInFam && substanceInFam) {
+          crossConflict = { allergen: allergen, family: fam.label };
+          break;
+        }
+      }
+      if (crossConflict) break;
+    }
+
+    resultBox.classList.remove('d-none');
+
+    if (directConflict) {
+      resultBox.innerHTML = `
+        <div class="alert alert-danger border-danger shadow-sm d-flex align-items-start gap-3 p-3 mb-0">
+          <i class="bi bi-exclamation-octagon-fill fs-3 text-danger flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <h6 class="fw-bold mb-1 text-danger">CRITICAL ALLERGY CONFLICT DETECTED</h6>
+            <p class="mb-1">
+              "<strong>${escapeHtml(query)}</strong>" directly matches recorded allergy: 
+              <span class="badge bg-danger ms-1">${escapeHtml(directConflict)}</span>
+            </p>
+            <div class="small text-danger opacity-75">
+              <i class="bi bi-x-circle me-1"></i>Do not administer this medicine without explicit physician allergy clearance.
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (crossConflict) {
+      resultBox.innerHTML = `
+        <div class="alert alert-warning border-warning shadow-sm d-flex align-items-start gap-3 p-3 mb-0">
+          <i class="bi bi-exclamation-triangle-fill fs-3 text-warning-emphasis flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <h6 class="fw-bold mb-1 text-warning-emphasis">HIGH RISK CROSS-REACTIVITY ALERT</h6>
+            <p class="mb-1 text-dark">
+              "<strong>${escapeHtml(query)}</strong>" belongs to the <strong>${escapeHtml(crossConflict.family)}</strong>, which cross-reacts with recorded allergy: 
+              <span class="badge bg-danger ms-1">${escapeHtml(crossConflict.allergen)}</span>
+            </p>
+            <div class="small text-secondary">
+              <i class="bi bi-info-circle me-1"></i>High clinical risk of allergic reaction. Consult doctor before dispensing.
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      resultBox.innerHTML = `
+        <div class="alert alert-success border-success shadow-sm d-flex align-items-start gap-3 p-3 mb-0">
+          <i class="bi bi-check-circle-fill fs-3 text-success flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <h6 class="fw-bold mb-1 text-success">NO KNOWN CONFLICT DETECTED</h6>
+            <p class="mb-1 text-dark">
+              "<strong>${escapeHtml(query)}</strong>" does not conflict with any of {{ member.full_name }}'s recorded allergies.
+            </p>
+            <div class="small text-muted">
+              <i class="bi bi-shield-check me-1"></i>Allergy screened clean. Always check full package insert for inactive ingredients.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  if (ingredientInput) {
+    ingredientInput.addEventListener('input', function() {
+      evaluateIngredient(this.value);
+    });
+    ingredientInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        evaluateIngredient(this.value);
+      }
+    });
+  }
+
+  if (checkBtn) {
+    checkBtn.addEventListener('click', function() {
+      if (ingredientInput) evaluateIngredient(ingredientInput.value);
+    });
+  }
+
+  quickPills.forEach(pill => {
+    pill.addEventListener('click', function() {
+      const name = this.getAttribute('data-name');
+      if (ingredientInput) {
+        ingredientInput.value = name;
+        evaluateIngredient(name);
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

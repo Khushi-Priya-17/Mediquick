@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sign In - MediQuick{% endblock %}
+{% block page_title %}Sign In{% endblock %}
+{% block page_subtitle %}Access your private family health space{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'register' %}" class="btn btn-mq-primary btn-sm">Create Account</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-6 col-lg-5">
+    <div class="mq-card border-0 shadow-lg">
+      <div class="mq-card-header bg-white text-center d-block py-4 border-bottom">
+        <div class="avatar-circle mx-auto mb-3" style="width: 54px; height: 54px; font-size: 1.4rem;">
+          <i class="bi bi-shield-lock-fill"></i>
+        </div>
+        <h4 class="fw-bold mb-1">Welcome Back</h4>
+        <p class="text-muted small mb-0">Sign in with your MediQuick credentials</p>
+      </div>
+
+      <div class="mq-card-body p-4">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small mb-3">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+          <div class="mb-3">
+            <label for="id_username" class="form-label fw-bold small text-muted">Username</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted"><i class="bi bi-person"></i></span>
+              <input type="text" name="username" id="id_username" class="form-control {% if form.username.errors %}is-invalid{% endif %}" required autofocus placeholder="Enter your username">
+            </div>
+            {% if form.username.errors %}
+              <div class="invalid-feedback d-block">{{ form.username.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="id_password" class="form-label fw-bold small text-muted">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light text-muted"><i class="bi bi-key"></i></span>
+              <input type="password" name="password" id="id_password" class="form-control {% if form.password.errors %}is-invalid{% endif %}" required placeholder="Enter your password">
+            </div>
+            {% if form.password.errors %}
+              <div class="invalid-feedback d-block">{{ form.password.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-mq-primary w-100 py-2 fw-bold shadow-sm mb-3">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Workspace
+          </button>
+
+          <div class="text-center small text-muted">
+            Don't have a family health account yet? 
+            <a href="{% url 'register' %}" class="fw-bold text-teal text-decoration-none">Create one free</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

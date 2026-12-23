@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - MediQuick Family Health{% endblock %}
+{% block page_title %}Family Health Space{% endblock %}
+{% block page_subtitle %}Real-time medical overview for {{ user.get_full_name|default:user.username }}'s household{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'family:create' %}" class="btn btn-mq-primary btn-sm d-flex align-items-center gap-1 shadow-sm">
+    <i class="bi bi-person-plus-fill"></i>
+    <span>Add Family Member</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div>
+    <h4 class="fw-bold mb-1 text-dark">
+      Hello, {{ user.first_name|default:user.username }}! 👋
+    </h4>
+    <div class="text-muted small">
+      <i class="bi bi-calendar3 me-1 text-teal"></i>{{ today|date:"l, F j, Y" }} • Household Health Status
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'family:list' %}" class="btn btn-sm btn-mq-outline">
+      <i class="bi bi-people me-1"></i>All Family Members
+    </a>
+  </div>
+</div>
+
+<!-- 4 Key Database Metrics (Strictly from DB, Zero Hardcoding) -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-icon-box metric-icon-teal">
+        <i class="bi bi-people-fill"></i>
+      </div>
+      <div>
+        <div class="metric-value">{{ total_family_members }}</div>
+        <div class="metric-label">Family Members</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-icon-box metric-icon-blue">
+        <i class="bi bi-capsule"></i>
+      </div>
+      <div>
+        <div class="metric-value">{{ active_medicines_count }}</div>
+        <div class="metric-label">Active Prescriptions</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-icon-box {% if low_stock_count > 0 %}metric-icon-rose{% else %}metric-icon-amber{% endif %}">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+      </div>
+      <div>
+        <div class="metric-value {% if low_stock_count > 0 %}text-danger{% endif %}">{{ low_stock_count }}</div>
+        <div class="metric-label">Low Stock Alerts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="metric-card">
+      <div class="metric-icon-box metric-icon-emerald">
+        <i class="bi bi-calendar-check-fill"></i>
+      </div>
+      <div>
+        <div class="metric-value">{{ upcoming_appointments_count }}</div>
+        <div class="metric-label">Upcoming Visits</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Family Members Responsive Snapshot -->
+<div class="mb-5">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h5 class="fw-bold mb-0">
+      <i class="bi bi-people text-teal me-2"></i>Household Profiles
+    </h5>
+    <a href="{% url 'family:list' %}" class="btn btn-sm btn-link text-decoration-none fw-semibold">
+      Manage All ({{ total_family_members }}) <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+
+  {% if family_members %}
+    <div class="row g-3">
+      {% for member in family_members %}
+        <div class="col-md-6 col-xl-3">
+          <div class="mq-card h-100 p-3 hover-lift">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              {% if member.profile_image %}
+                <img src="{{ member.profile_image.url }}" alt="{{ member.full_name }}" class="avatar-circle" style="width: 48px; height: 48px; object-fit: cover;">
+              {% else %}
+                <div class="avatar-circle" style="width: 48px; height: 48px;">
+                  {{ member.initials }}
+                </div>
+              {% endif %}
+              <div class="flex-grow-1 min-w-0">
+                <a href="{% url 'family:detail' member.pk %}" class="fw-bold text-dark text-truncate d-block text-decoration-none">
+                  {{ member.full_name }}
+                </a>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <span class="badge bg-light text-dark border small">{{ member.relationship }}</span>
+                  {% if member.blood_group and member.blood_group != 'Unknown' %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle small">{{ member.blood_group }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            {% if member.allergies %}
+              <div class="p-1 px-2 rounded bg-danger-subtle border border-danger-subtle text-danger small text-truncate mb-2" title="{{ member.allergies }}">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ member.allergies }}
+              </div>
+            {% else %}
+              <div class="p-1 px-2 rounded bg-light text-muted small text-truncate mb-2">
+                <i class="bi bi-shield-check text-success me-1"></i>No critical allergies
+              </div>
+            {% endif %}
+
+            <div class="d-flex align-items-center justify-content-between pt-2 border-top small text-muted">
+              <span>{{ member.age|default:"--" }} yrs old</span>
+              <a href="{% url 'family:detail' member.pk %}" class="text-teal fw-semibold">
+                Profile <i class="bi bi-chevron-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="mq-card text-center p-4">
+      <div class="avatar-circle mx-auto mb-3" style="width: 60px; height: 60px;">
+        <i class="bi bi-people fs-4"></i>
+      </div>
+      <h6 class="fw-bold mb-1">No Family Members Added Yet</h6>
+      <p class="text-muted small mb-3">Add family profiles to organize prescriptions, medical histories, and doctor visits.</p>
+      <a href="{% url 'family:create' %}" class="btn btn-sm btn-mq-primary">
+        <i class="bi bi-person-plus-fill me-1"></i>Add First Member
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Two-Column Operational Hub -->
+<div class="row g-4">
+  <!-- Left Column: Medication Stock Alerts & Upcoming Visits -->
+  <div class="col-lg-7">
+    <!-- Low Stock Medication Alerts -->
+    <div class="mq-card mb-4">
+      <div class="mq-card-header d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-danger">
+          <i class="bi bi-exclamation-octagon-fill me-2"></i>Medication Stock Watch
+        </h6>
+        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ low_stock_count }} Attention Needed</span>
+      </div>
+      <div class="mq-card-body p-0">
+        {% if low_stock_medicines %}
+          <div class="table-responsive">
+            <table class="table-modern">
+              <thead>
+                <tr>
+                  <th>Medicine</th>
+                  <th>For Member</th>
+                  <th>Stock Remaining</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for med in low_stock_medicines %}
+                  <tr>
+                    <td>
+                      <div class="fw-bold text-dark">{{ med.name }}</div>
+                      <small class="text-muted">{{ med.dosage }} • {{ med.form }}</small>
+                    </td>
+                    <td>
+                      <span class="badge bg-light text-dark border">{{ med.family_member.full_name }}</span>
+                    </td>
+                    <td>
+                      <div class="fw-bold {% if med.current_stock <= 0 %}text-danger{% else %}text-warning{% endif %}">
+                        {{ med.current_stock }} units
+                      </div>
+                      <small class="text-muted">Threshold: {{ med.low_stock_threshold }}</small>
+                    </td>
+                    <td>
+                      {% with badge=med.stock_status_badge %}
+                        <span class="badge bg-{{ badge.class }}-subtle text-{{ badge.class }} border border-{{ badge.class }}-subtle">
+                          <i class="bi {{ badge.icon }} me-1"></i>{{ badge.text }}
+                        </span>
+                      {% endwith %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
+            <span class="small">All prescribed medications have adequate stock levels.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Upcoming Doctor Consultations -->
+    <div class="mq-card">
+      <div class="mq-card-header d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-primary">
+          <i class="bi bi-calendar2-check-fill me-2"></i>Upcoming Doctor Appointments
+        </h6>
+        <span class="badge bg-light text-dark border">{{ upcoming_appointments_count }} Scheduled</span>
+      </div>
+      <div class="mq-card-body p-0">
+        {% if upcoming_appointments %}
+          <ul class="list-group list-group-flush">
+            {% for appt in upcoming_appointments %}
+              <li class="list-group-item p-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <h6 class="fw-bold mb-0 text-dark">{{ appt.doctor_name }}</h6>
+                    <span class="badge bg-light text-dark border">{{ appt.family_member.full_name }}</span>
+                  </div>
+                  <div class="text-muted small">
+                    <i class="bi bi-hospital me-1"></i>{{ appt.clinic_or_hospital }}
+                    {% if appt.specialty %}• {{ appt.specialty }}{% endif %}
+                  </div>
+                  <div class="small text-secondary mt-1">
+                    <strong>Visit:</strong> {{ appt.visit_purpose }}
+                  </div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold text-primary small">{{ appt.appointment_date|date:"M d, Y" }}</div>
+                  <div class="text-muted small">{{ appt.appointment_time|time:"h:i A" }}</div>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-calendar2-x fs-3 d-block mb-1 text-muted"></i>
+            <span class="small">No upcoming doctor visits scheduled in your calendar.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Emergency Speed Dial & Health Records -->
+  <div class="col-lg-5">
+    <!-- Emergency Quick Dial Widget -->
+    <div class="emergency-card-wrapper mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="emergency-header-strip">
+          <i class="bi bi-lightning-charge-fill"></i>Emergency Speed Dial
+        </span>
+        <a href="{% url 'family:contact_create' %}" class="btn btn-sm btn-outline-danger" title="Add Contact">
+          <i class="bi bi-plus-lg"></i>
+        </a>
+      </div>
+
+      <p class="small text-muted mb-3">
+        Instant one-touch calling for primary doctors, ambulances, or emergency guardians.
+      </p>
+
+      {% if emergency_contacts %}
+        <div class="d-flex flex-column gap-2">
+          {% for contact in emergency_contacts %}
+            <div class="p-2 px-3 rounded-3 bg-white border d-flex align-items-center justify-content-between shadow-sm">
+              <div>
+                <div class="fw-bold text-dark small mb-0">{{ contact.contact_name }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">
+                  {{ contact.relationship }} {% if contact.family_member %}• ({{ contact.family_member.full_name }}){% endif %}
+                </div>
+              </div>
+              <a href="tel:{{ contact.phone_primary }}" class="btn btn-sm btn-danger px-3 fw-bold">
+                <i class="bi bi-telephone-outbound-fill me-1"></i>{{ contact.phone_primary }}
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center p-3 bg-white rounded-3 border">
+          <p class="small text-muted mb-2">No emergency contacts saved yet.</p>
+          <a href="{% url 'family:contact_create' %}" class="btn btn-sm btn-danger">
+            <i class="bi bi-telephone-plus me-1"></i>Save Primary Emergency Number
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent Records Snapshot -->
+    <div class="mq-card">
+      <div class="mq-card-header d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark">
+          <i class="bi bi-file-earmark-medical me-2 text-warning"></i>Recent Health Records
+        </h6>
+        <span class="badge bg-light text-dark border">{{ total_records_count }} Total</span>
+      </div>
+      <div class="mq-card-body p-0">
+        {% if recent_records %}
+          <ul class="list-group list-group-flush">
+            {% for rec in recent_records %}
+              <li class="list-group-item p-3 d-flex align-items-center justify-content-between">
+                <div>
+                  <div class="fw-bold text-dark small mb-1">{{ rec.title }}</div>
+                  <div class="text-muted" style="font-size: 0.72rem;">
+                    <span class="badge bg-light text-dark border me-1">{{ rec.category }}</span>
+                    <span>{{ rec.family_member.full_name }}</span>
+                    <span>• {{ rec.document_date|date:"M d" }}</span>
+                  </div>
+                </div>
+                {% if rec.file %}
+                  <a href="{{ rec.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="View Document">
+                    <i class="bi bi-download"></i>
+                  </a>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-folder2-open fs-3 d-block mb-1 text-muted"></i>
+            <span class="small">No medical documents or lab reports uploaded yet.</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

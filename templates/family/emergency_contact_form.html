@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - MediQuick{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}Add doctors, ambulance services, or primary family contacts{% endblock %}
+
+{% block header_actions %}
+  <a href="{% if return_member %}{% url 'family:detail' return_member.pk %}{% else %}{% url 'family:list' %}{% endif %}" class="btn btn-mq-outline btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Cancel
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mq-card border-0 shadow">
+      <div class="mq-card-header bg-white py-3">
+        <h5 class="fw-bold mb-0 text-danger">
+          <i class="bi bi-telephone-plus-fill me-2"></i>{{ title }}
+        </h5>
+      </div>
+
+      <div class="mq-card-body p-4">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small mb-4">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if return_member %}
+            <input type="hidden" name="return_member" value="{{ return_member.pk }}">
+          {% endif %}
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-7">
+              <label for="{{ form.contact_name.id_for_label }}" class="form-label fw-bold small text-muted">
+                Contact Name / Doctor Name *
+              </label>
+              {{ form.contact_name }}
+              {% if form.contact_name.errors %}
+                <div class="invalid-feedback d-block">{{ form.contact_name.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-5">
+              <label for="{{ form.relationship.id_for_label }}" class="form-label fw-bold small text-muted">
+                Relationship / Role *
+              </label>
+              {{ form.relationship }}
+              <div class="form-text">e.g. Cardiologist, Uncle, Neighbor, Ambulance</div>
+              {% if form.relationship.errors %}
+                <div class="invalid-feedback d-block">{{ form.relationship.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.phone_primary.id_for_label }}" class="form-label fw-bold small text-muted">
+                Primary Phone Number *
+              </label>
+              {{ form.phone_primary }}
+              {% if form.phone_primary.errors %}
+                <div class="invalid-feedback d-block">{{ form.phone_primary.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.phone_secondary.id_for_label }}" class="form-label fw-bold small text-muted">
+                Secondary Phone (Optional)
+              </label>
+              {{ form.phone_secondary }}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.email.id_for_label }}" class="form-label fw-bold small text-muted">
+                Email Address (Optional)
+              </label>
+              {{ form.email }}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.hospital_or_clinic.id_for_label }}" class="form-label fw-bold small text-muted">
+                Hospital / Clinic / Organization (Optional)
+              </label>
+              {{ form.hospital_or_clinic }}
+            </div>
+
+            <div class="col-md-12">
+              <label for="{{ form.family_member.id_for_label }}" class="form-label fw-bold small text-muted">
+                Link to Specific Family Member
+              </label>
+              {{ form.family_member }}
+              <div class="form-text">Leave blank to make this contact accessible across the entire household.</div>
+            </div>
+
+            <div class="col-12 mt-3">
+              <div class="form-check form-switch">
+                {{ form.is_primary }}
+                <label class="form-check-label fw-bold" for="{{ form.is_primary.id_for_label }}">
+                  Mark as Primary Emergency Contact (Highlighted on dashboard emergency widget)
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+            <a href="{% if return_member %}{% url 'family:detail' return_member.pk %}{% else %}{% url 'family:list' %}{% endif %}" class="btn btn-mq-outline">Cancel</a>
+            <button type="submit" class="btn btn-danger px-4 fw-bold shadow-sm">
+              <i class="bi bi-check-circle-fill me-2"></i>Save Emergency Contact
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

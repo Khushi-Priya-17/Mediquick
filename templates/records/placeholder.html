@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Health Records - MediQuick{% endblock %}
+{% block page_title %}Health Records Space{% endblock %}
+{% block page_subtitle %}Digital repository for lab results, prescriptions, and radiology scans{% endblock %}
+
+{% block content %}
+<div class="mq-card text-center py-5">
+  <div class="avatar-circle mx-auto mb-3" style="width: 72px; height: 72px; font-size: 2rem; background: var(--mq-secondary);">
+    <i class="bi bi-folder2-open"></i>
+  </div>
+  <h4 class="fw-bold mb-2">Health Records Vault</h4>
+  <p class="text-muted mx-auto mb-4" style="max-width: 500px;">
+    Family medical documents, pathology tests, and doctor notes can be viewed directly under each family member's 360° health profile.
+  </p>
+  <div class="d-flex justify-content-center gap-3">
+    <a href="{% url 'family:list' %}" class="btn btn-mq-primary">
+      <i class="bi bi-people-fill me-1"></i>View Family Profiles
+    </a>
+    <a href="{% url 'dashboard:home' %}" class="btn btn-mq-outline">
+      <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}

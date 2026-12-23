@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Delete {{ member.full_name }} - MediQuick{% endblock %}
+{% block page_title %}Remove Family Profile{% endblock %}
+{% block page_subtitle %}Safety verification before removing records{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'family:detail' member.pk %}" class="btn btn-mq-outline btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Cancel
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-7 col-lg-6">
+    <div class="mq-card border-danger shadow">
+      <div class="mq-card-header bg-danger-subtle py-3 border-danger-subtle">
+        <h5 class="fw-bold mb-0 text-danger">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Member Removal
+        </h5>
+      </div>
+
+      <div class="mq-card-body p-4 text-center">
+        <div class="avatar-circle mx-auto mb-3" style="width: 70px; height: 70px; font-size: 1.8rem; background: #DC2626;">
+          {% if member.profile_image %}
+            <img src="{{ member.profile_image.url }}" alt="{{ member.full_name }}" class="avatar-circle" style="width: 70px; height: 70px;">
+          {% else %}
+            {{ member.initials }}
+          {% endif %}
+        </div>
+
+        <h4 class="fw-bold mb-1">{{ member.full_name }}</h4>
+        <p class="text-muted small mb-3">
+          Relationship: <strong>{{ member.relationship }}</strong> • Blood Group: <strong>{{ member.blood_group }}</strong>
+        </p>
+
+        <div class="alert alert-warning text-start small mb-4">
+          <div class="fw-bold mb-1"><i class="bi bi-info-circle me-1"></i>Important Note:</div>
+          Deleting this profile will also safely purge all associated health records, scheduled medicines, and appointment logs linked specifically to <strong>{{ member.full_name }}</strong>.
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-flex justify-content-center gap-3">
+            <a href="{% url 'family:detail' member.pk %}" class="btn btn-mq-outline px-4">
+              Keep Profile
+            </a>
+            <button type="submit" class="btn btn-danger px-4 fw-bold shadow-sm">
+              <i class="bi bi-trash-fill me-2"></i>Permanently Delete Profile
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

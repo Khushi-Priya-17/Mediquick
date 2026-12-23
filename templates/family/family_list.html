@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Family Profiles - MediQuick{% endblock %}
+{% block page_title %}Family Profiles{% endblock %}
+{% block page_subtitle %}Manage healthcare records, allergies, and emergency profiles for your household{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'family:create' %}" class="btn btn-mq-primary btn-sm d-flex align-items-center gap-1 shadow-sm">
+    <i class="bi bi-person-plus-fill"></i>
+    <span>Add Family Member</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Bar -->
+<div class="mq-card mb-4 border-0 shadow-sm">
+  <div class="mq-card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-6 col-lg-7">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0" placeholder="Search by name, allergies, or medical notes...">
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-3">
+        <select name="relationship" class="form-select" onchange="this.form.submit()">
+          <option value="">All Relationships</option>
+          {% for code, label in relationship_choices %}
+            <option value="{{ code }}" {% if selected_relationship == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-mq-primary w-100">Filter</button>
+        {% if search_query or selected_relationship %}
+          <a href="{% url 'family:list' %}" class="btn btn-outline-secondary" title="Clear Filters">
+            <i class="bi bi-x-lg"></i>
+          </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Family Members Grid -->
+<div class="mb-5">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h5 class="fw-bold mb-0">
+      <i class="bi bi-people-fill text-teal me-2"></i>Household Members
+      <span class="badge bg-light text-muted border ms-2">{{ total_members_count }}</span>
+    </h5>
+    <a href="{% url 'family:create' %}" class="btn btn-sm btn-outline-primary d-sm-none">
+      <i class="bi bi-plus-lg"></i> Add
+    </a>
+  </div>
+
+  {% if members %}
+    <div class="row g-4">
+      {% for member in members %}
+        <div class="col-md-6 col-xl-4">
+          <div class="mq-card h-100 d-flex flex-column hover-lift">
+            <div class="mq-card-body p-4 flex-grow-1">
+              <!-- Top Row: Avatar & Basic Info -->
+              <div class="d-flex align-items-start gap-3 mb-3">
+                {% if member.profile_image %}
+                  <img src="{{ member.profile_image.url }}" alt="{{ member.full_name }}" class="avatar-circle" style="width: 58px; height: 58px;">
+                {% else %}
+                  <div class="avatar-circle" style="width: 58px; height: 58px;">
+                    {{ member.initials }}
+                  </div>
+                {% endif %}
+
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <h5 class="fw-bold mb-0 text-truncate text-dark" title="{{ member.full_name }}">
+                      <a href="{% url 'family:detail' member.pk %}" class="text-dark text-decoration-none">
+                        {{ member.full_name }}
+                      </a>
+                    </h5>
+                  </div>
+                  <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+                    <span class="badge bg-light text-dark border">{{ member.relationship }}</span>
+                    {% if member.age is not None %}
+                      <span class="text-muted small fw-semibold">{{ member.age }} yrs</span>
+                    {% endif %}
+                    {% if member.blood_group and member.blood_group != 'Unknown' %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold">{{ member.blood_group }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Allergies / Critical Alerts -->
+              {% if member.allergies %}
+                <div class="p-2 px-3 rounded-3 mb-3 bg-danger-subtle border border-danger-subtle text-danger small">
+                  <div class="fw-bold d-flex align-items-center gap-1 mb-1">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Allergies
+                  </div>
+                  <div class="text-truncate" title="{{ member.allergies }}">{{ member.allergies }}</div>
+                </div>
+              {% elif member.medical_notes %}
+                <div class="p-2 px-3 rounded-3 mb-3 bg-light border small text-muted">
+                  <div class="fw-semibold text-dark mb-1">Notes:</div>
+                  <div class="text-truncate" title="{{ member.medical_notes }}">{{ member.medical_notes }}</div>
+                </div>
+              {% else %}
+                <div class="p-2 px-3 rounded-3 mb-3 bg-light small text-muted border border-dashed">
+                  <i class="bi bi-shield-check text-success me-1"></i> No recorded critical allergies
+                </div>
+              {% endif %}
+
+              <!-- Key Activity Counters -->
+              <div class="row g-2 text-center py-2 border-top border-bottom my-3">
+                <div class="col-4 border-end">
+                  <div class="fw-bold text-dark fs-6">{{ member.medicines.count }}</div>
+                  <div class="text-muted" style="font-size: 0.72rem;">Medicines</div>
+                </div>
+                <div class="col-4 border-end">
+                  <div class="fw-bold text-dark fs-6">{{ member.appointments.count }}</div>
+                  <div class="text-muted" style="font-size: 0.72rem;">Visits</div>
+                </div>
+                <div class="col-4">
+                  <div class="fw-bold text-dark fs-6">{{ member.health_records.count }}</div>
+                  <div class="text-muted" style="font-size: 0.72rem;">Records</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Action Footer -->
+            <div class="p-3 bg-light border-top d-flex align-items-center justify-content-between">
+              <a href="{% url 'family:detail' member.pk %}" class="btn btn-sm btn-mq-primary">
+                <i class="bi bi-eye me-1"></i>View 360° Profile
+              </a>
+              <div class="btn-group">
+                <a href="{% url 'family:edit' member.pk %}" class="btn btn-sm btn-outline-secondary" title="Edit Profile">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <a href="{% url 'family:delete' member.pk %}" class="btn btn-sm btn-outline-danger" title="Delete Profile">
+                  <i class="bi bi-trash"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <!-- Empty State -->
+    <div class="mq-card text-center py-5 border-dashed">
+      <div class="avatar-circle mx-auto mb-3" style="width: 72px; height: 72px; font-size: 2rem;">
+        <i class="bi bi-people"></i>
+      </div>
+      <h4 class="fw-bold mb-2">No Family Members Found</h4>
+      <p class="text-muted mx-auto mb-4" style="max-width: 480px;">
+        {% if search_query or selected_relationship %}
+          No family members matched your filter criteria. Try clearing your search parameters.
+        {% else %}
+          You haven't added any family members to your MediQuick space yet. Start by adding your profile or loved ones.
+        {% endif %}
+      </p>
+      {% if search_query or selected_relationship %}
+        <a href="{% url 'family:list' %}" class="btn btn-mq-outline">Clear Filters</a>
+      {% else %}
+        <a href="{% url 'family:create' %}" class="btn btn-mq-primary">
+          <i class="bi bi-person-plus-fill me-2"></i>Add First Family Member
+        </a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Household Emergency Contacts Section -->
+<div class="mt-5" id="contacts">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h5 class="fw-bold mb-0 text-danger">
+        <i class="bi bi-telephone-fill me-2"></i>Emergency & Healthcare Contacts
+      </h5>
+      <small class="text-muted">Doctors, hospitals, and primary family emergency responders</small>
+    </div>
+    <a href="{% url 'family:contact_create' %}" class="btn btn-sm btn-outline-danger">
+      <i class="bi bi-plus-circle me-1"></i>Add Contact
+    </a>
+  </div>
+
+  {% if emergency_contacts %}
+    <div class="row g-3">
+      {% for contact in emergency_contacts %}
+        <div class="col-md-6 col-lg-4">
+          <div class="card border {% if contact.is_primary %}border-danger bg-danger-subtle-subtle{% endif %} shadow-sm h-100">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">{{ contact.contact_name }}</h6>
+                  <span class="badge bg-light text-dark border small">{{ contact.relationship }}</span>
+                  {% if contact.is_primary %}
+                    <span class="badge bg-danger text-white ms-1"><i class="bi bi-star-fill me-1"></i>Primary</span>
+                  {% endif %}
+                </div>
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-link text-muted p-0" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-three-dots-vertical"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                    <li><a class="dropdown-item" href="{% url 'family:contact_edit' contact.pk %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                    <li><a class="dropdown-item text-danger" href="{% url 'family:contact_delete' contact.pk %}"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                  </ul>
+                </div>
+              </div>
+
+              {% if contact.family_member %}
+                <div class="small text-muted mb-2">
+                  <i class="bi bi-person me-1"></i>Linked to: <strong>{{ contact.family_member.full_name }}</strong>
+                </div>
+              {% else %}
+                <div class="small text-muted mb-2">
+                  <i class="bi bi-house me-1"></i>General Household Contact
+                </div>
+              {% endif %}
+
+              {% if contact.hospital_or_clinic %}
+                <div class="small text-muted mb-2">
+                  <i class="bi bi-hospital me-1"></i>{{ contact.hospital_or_clinic }}
+                </div>
+              {% endif %}
+
+              <div class="d-flex gap-2 mt-3">
+                <a href="tel:{{ contact.phone_primary }}" class="btn btn-sm btn-danger flex-grow-1 fw-bold">
+                  <i class="bi bi-telephone-outbound me-1"></i>{{ contact.phone_primary }}
+                </a>
+                {% if contact.phone_secondary %}
+                  <a href="tel:{{ contact.phone_secondary }}" class="btn btn-sm btn-outline-secondary" title="Call Secondary">
+                    <i class="bi bi-telephone"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-light border text-center py-4 mb-0">
+      <i class="bi bi-telephone-x fs-3 text-muted d-block mb-2"></i>
+      <p class="mb-2 text-muted">No emergency contacts saved yet. Ensure critical numbers are reachable during an emergency.</p>
+      <a href="{% url 'family:contact_create' %}" class="btn btn-sm btn-danger">
+        <i class="bi bi-plus-lg me-1"></i>Add Primary Emergency Contact
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

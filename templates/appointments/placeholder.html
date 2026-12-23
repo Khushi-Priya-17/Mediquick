@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Appointments - MediQuick{% endblock %}
+{% block page_title %}Doctor Visits & Appointments{% endblock %}
+{% block page_subtitle %}Consultation scheduling, follow-ups, and calendar alerts{% endblock %}
+
+{% block content %}
+<div class="mq-card text-center py-5">
+  <div class="avatar-circle mx-auto mb-3" style="width: 72px; height: 72px; font-size: 2rem; background: #059669;">
+    <i class="bi bi-calendar-check-fill"></i>
+  </div>
+  <h4 class="fw-bold mb-2">Doctor Appointments & Follow-ups</h4>
+  <p class="text-muted mx-auto mb-4" style="max-width: 500px;">
+    Appointments and clinic consults are organized per family member. Upcoming visits are summarized on your primary dashboard.
+  </p>
+  <div class="d-flex justify-content-center gap-3">
+    <a href="{% url 'dashboard:home' %}" class="btn btn-mq-primary">
+      <i class="bi bi-grid-1x2-fill me-1"></i>View Dashboard Calendar
+    </a>
+    <a href="{% url 'family:list' %}" class="btn btn-mq-outline">
+      <i class="bi bi-people-fill me-1"></i>Family Members
+    </a>
+  </div>
+</div>
+{% endblock %}

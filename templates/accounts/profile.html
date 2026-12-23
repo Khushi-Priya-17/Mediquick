@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Account Directives & Settings - MediQuick{% endblock %}
+{% block page_title %}Account Directives{% endblock %}
+{% block page_subtitle %}Manage primary caregiver contacts and alert preferences{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="mq-card">
+      <div class="mq-card-header">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-shield-shaded me-2 text-teal"></i>Primary Caregiver Settings</h5>
+        <span class="badge bg-light text-dark border">Owner: {{ user.username }}</span>
+      </div>
+
+      <div class="mq-card-body">
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-bold small text-muted">First Name</label>
+              <input type="text" name="first_name" value="{{ form.initial.first_name }}" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold small text-muted">Last Name</label>
+              <input type="text" name="last_name" value="{{ form.initial.last_name }}" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold small text-muted">Email Address</label>
+              <input type="email" name="email" value="{{ form.initial.email }}" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.phone_number.id_for_label }}" class="form-label fw-bold small text-muted">Emergency Phone</label>
+              {{ form.phone_number }}
+            </div>
+            <div class="col-md-8">
+              <label for="{{ form.address.id_for_label }}" class="form-label fw-bold small text-muted">Home / City Address</label>
+              {{ form.address }}
+            </div>
+            <div class="col-md-4">
+              <label for="{{ form.blood_group.id_for_label }}" class="form-label fw-bold small text-muted">Caregiver Blood Group</label>
+              {{ form.blood_group }}
+            </div>
+            <div class="col-12">
+              <label for="{{ form.emergency_notes.id_for_label }}" class="form-label fw-bold small text-muted">Household Emergency Directives / Medical Notes</label>
+              {{ form.emergency_notes }}
+              <div class="form-text">General guidelines for emergency responders, hospital preferences, or insurance numbers.</div>
+            </div>
+          </div>
+
+          <div class="border-top pt-3 mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-bell-fill me-2 text-primary"></i>Notification Preferences</h6>
+            <div class="form-check form-switch mb-2">
+              {{ form.email_notifications }}
+              <label class="form-check-label fw-semibold" for="{{ form.email_notifications.id_for_label }}">
+                Email dose summaries & upcoming appointment reminders
+              </label>
+            </div>
+            <div class="form-check form-switch">
+              {{ form.browser_reminders }}
+              <label class="form-check-label fw-semibold" for="{{ form.browser_reminders.id_for_label }}">
+                Enable in-browser reminders and alerts
+              </label>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{% url 'dashboard:home' %}" class="btn btn-mq-outline">Cancel</a>
+            <button type="submit" class="btn btn-mq-primary">
+              <i class="bi bi-check-lg me-1"></i>Save Directives
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
